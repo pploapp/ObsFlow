@@ -1,0 +1,32 @@
+[package]
+name = "obsflow"
+version = "0.1.0"
+edition = "2021"
+authors = ["ObsFlow Contributors"]
+description = "High-performance observability data router and pipeline engine"
+license = "MIT"
+repository = "https://github.com/yourorg/obsflow"
+
+[dependencies]
+tokio = { version = "1.35", features = ["full"] }
+tokio-util = { version = "0.7", features = ["codec"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+clap = { version = "4.4", features = ["derive"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+anyhow = "1.0"
+async-trait = "0.1"
+bytes = "1.5"
+futures = "0.3"
+chrono = { version = "0.4", features = ["serde"] }
+serde_yaml = "0.9"
+regex = "1.10"
+axum = "0.7"
+tower = "0.4"
+tower-http = "0.5"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+
+[dev-dependencies]
+tokio-test = "0.4"

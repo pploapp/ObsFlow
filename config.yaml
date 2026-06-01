@@ -1,0 +1,15 @@
+sources:
+  my_logs:
+    type: file
+    path: /tmp/test.log
+
+transforms:
+  no_debug:
+    type: filter
+    input: my_logs
+    condition: 'level != "DEBUG"'
+
+sinks:
+  console:
+    type: stdout
+    input: no_debug
