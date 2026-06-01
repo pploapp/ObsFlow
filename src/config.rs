@@ -195,3 +195,231 @@ impl Config {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse_config(yaml: &str) -> Config {
+        serde_yaml::from_str(yaml).expect("Failed to parse YAML config")
+    }
+
+    #[test]
+    fn test_valid_config_passes() {
+        let yaml = r#"
+sources:
+  stdin:
+    type: stdin
+transforms:
+  filter_errors:
+    type: filter
+    input: stdin
+    condition: 'level == "ERROR"'
+sinks:
+  stdout:
+    type: stdout
+    input: filter_errors
+"#;
+        let config = parse_config(yaml);
+        assert!(config.validate().is_ok());
+    }
+
+    #[test]
+    fn test_missing_required_fields_fails() {
+        let yaml = r#"
+sources:
+  file_src:
+    type: file
+transforms:
+  filter_errors:
+    type: filter
+    input: file_src
+    condition: 'level == "ERROR"'
+sinks:
+  stdout:
+    type: stdout
+    input: filter_errors
+"#;
+        let config = parse_config(yaml);
+        let result = config.validate();
+        assert!(result.is_err());
+        let err = result.unwrap_err().to_string();
+        assert!(err.contains("file_src"));
+        assert!(err.contains("path"));
+    }
+
+    #[test]
+    fn test_unknown_source_type_fails() {
+        let yaml = r#"
+sources:
+  kafka:
+    type: kafka
+    address: localhost:9092
+transforms:
+  t1:
+    type: filter
+    input: kafka
+    condition: 'true'
+sinks:
+  stdout:
+    type: stdout
+    input: t1
+"#;
+        let config = parse_config(yaml);
+        let result = config.validate();
+        assert!(result.is_err());
+        let err = result.unwrap_err().to_string();
+        assert!(err.contains("kafka"));
+        assert!(err.contains("unknown type"));
+    }
+
+    #[test]
+    fn test_unknown_transform_type_fails() {
+        let yaml = r#"
+sources:
+  stdin:
+    type: stdin
+transforms:
+  remap:
+    type: remap
+    input: stdin
+    source: '.level = "INFO"'
+sinks:
+  stdout:
+    type: stdout
+    input: remap
+"#;
+        let config = parse_config(yaml);
+        let result = config.validate();
+        assert!(result.is_err());
+        let err = result.unwrap_err().to_string();
+        assert!(err.contains("remap"));
+        assert!(err.contains("unknown type"));
+    }
+
+    #[test]
+    fn test_unknown_sink_type_fails() {
+        let yaml = r#"
+sources:
+  stdin:
+    type: stdin
+transforms:
+  t1:
+    type: filter
+    input: stdin
+    condition: 'true'
+sinks:
+  es:
+    type: elasticsearch
+    input: t1
+    url: http://localhost:9200
+"#;
+        let config = parse_config(yaml);
+        let result = config.validate();
+        assert!(result.is_err());
+        let err = result.unwrap_err().to_string();
+        assert!(err.contains("elasticsearch"));
+        assert!(err.contains("unknown type"));
+    }
+
+    #[test]
+    fn test_broken_pipeline_reference_fails() {
+        let yaml = r#"
+sources:
+  stdin:
+    type: stdin
+transforms:
+  filter_errors:
+    type: filter
+    input: nonexistent
+    condition: 'level == "ERROR"'
+sinks:
+  stdout:
+    type: stdout
+    input: filter_errors
+"#;
+        let config = parse_config(yaml);
+        let result = config.validate();
+        assert!(result.is_err());
+        let err = result.unwrap_err().to_string();
+        assert!(err.contains("filter_errors"));
+        assert!(err.contains("nonexistent"));
+    }
+
+    #[test]
+    fn test_sink_broken_pipeline_reference_fails() {
+        let yaml = r#"
+sources:
+  stdin:
+    type: stdin
+transforms:
+  t1:
+    type: filter
+    input: stdin
+    condition: 'true'
+sinks:
+  stdout:
+    type: stdout
+    input: missing_transform
+"#;
+        let config = parse_config(yaml);
+        let result = config.validate();
+        assert!(result.is_err());
+        let err = result.unwrap_err().to_string();
+        assert!(err.contains("stdout"));
+        assert!(err.contains("missing_transform"));
+    }
+
+    #[test]
+    fn test_valid_config_with_all_types_passes() {
+        let yaml = r#"
+sources:
+  stdin:
+    type: stdin
+  file_src:
+    type: file
+    path: /tmp/test.log
+  http_src:
+    type: http
+    address: 0.0.0.0:8080
+transforms:
+  filter_errors:
+    type: filter
+    input: stdin
+    condition: 'level == "ERROR"'
+  add_env:
+    type: add_fields
+    input: file_src
+    fields:
+      env: production
+  remove_secret:
+    type: remove_fields
+    input: http_src
+    fields:
+      password: ""
+  rename_host:
+    type: rename_fields
+    input: add_env
+    rename_map:
+      hostname: host
+  pass_through:
+    type: filter
+    input: remove_secret
+    condition: 'true'
+sinks:
+  stdout:
+    type: stdout
+    input: filter_errors
+  file_out:
+    type: file
+    input: rename_host
+    path: /tmp/out.log
+  http_out:
+    type: http
+    input: pass_through
+    url: http://localhost:8081/events
+"#;
+        let config = parse_config(yaml);
+        assert!(config.validate().is_ok());
+    }
+}

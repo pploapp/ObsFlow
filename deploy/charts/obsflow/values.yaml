@@ -1,0 +1,83 @@
+# ObsFlow Helm Chart Values
+
+replicaCount: 1
+
+image:
+  repository: obsflow/obsflow
+  pullPolicy: IfNotPresent
+  tag: "0.1.0"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  readOnlyRootFilesystem: true
+
+# Pipeline configuration - will be mounted as config.yaml
+config:
+  sources: {}
+  transforms: {}
+  sinks: {}
+
+# Or provide an existing ConfigMap with the config
+existingConfigMap: ""
+
+# HTTP input service
+service:
+  type: ClusterIP
+  port: 8080
+
+# Metrics service
+metrics:
+  enabled: true
+  service:
+    type: ClusterIP
+    port: 9090
+  serviceMonitor:
+    enabled: false
+    interval: 15s
+    path: /metrics
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 256Mi
+  requests:
+    cpu: 100m
+    memory: 64Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 80
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+# Persistent volume for data buffer
+persistence:
+  enabled: false
+  storageClassName: ""
+  accessMode: ReadWriteOnce
+  size: 1Gi

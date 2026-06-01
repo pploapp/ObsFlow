@@ -1,0 +1,19 @@
+version: "3.8"
+
+services:
+  obsflow:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"    # HTTP input
+      - "9090:9090"    # Metrics
+    volumes:
+      - ./config.yaml:/etc/obsflow/config.yaml:ro
+      - ./data:/data
+    command: ["--config", "/etc/obsflow/config.yaml"]
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:9090/metrics"]
+      interval: 10s
+      timeout: 5s
+      retries: 5

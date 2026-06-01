@@ -4,14 +4,14 @@ use std::path::PathBuf;
 use tokio::sync::watch;
 use tracing_subscriber::EnvFilter;
 
-mod buffer;
-mod config;
-mod event;
-mod inputs;
-mod metrics;
-mod outputs;
-mod pipeline;
-mod transforms;
+pub mod buffer;
+pub mod config;
+pub mod event;
+pub mod inputs;
+pub mod metrics;
+pub mod outputs;
+pub mod pipeline;
+pub mod transforms;
 
 use config::Config;
 use metrics::{start_metrics_server, Metrics};

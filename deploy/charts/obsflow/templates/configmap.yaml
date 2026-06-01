@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "obsflow.fullname" . }}
+  labels:
+    {{- include "obsflow.labels" . | nindent 4 }}
+data:
+  config.yaml: |
+    {{- if .Values.config.sources }}
+    sources:
+      {{- toYaml .Values.config.sources | nindent 6 }}
+    {{- end }}
+    {{- if .Values.config.transforms }}
+    transforms:
+      {{- toYaml .Values.config.transforms | nindent 6 }}
+    {{- end }}
+    {{- if .Values.config.sinks }}
+    sinks:
+      {{- toYaml .Values.config.sinks | nindent 6 }}
+    {{- end }}
+    {{- if .Values.config.metrics }}
+    metrics:
+      {{- toYaml .Values.config.metrics | nindent 6 }}
+    {{- end }}
